@@ -1,0 +1,94 @@
+:root {
+  --blue: #008ed2;
+  --text: #1f2a37;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --tint: #e6f4fb;
+  --will-pass: #2e9e5b;
+  --at-risk: #e8a317;
+  --wont-make: #d64545;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: var(--text);
+  background: #fff;
+}
+
+a { color: var(--blue); }
+h1 { font-size: 24px; margin: 0 0 8px; }
+.muted { color: var(--muted); }
+.error { color: var(--wont-make); }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 32px;
+  border-bottom: 1px solid var(--line);
+}
+.topbar nav { display: flex; align-items: center; gap: 16px; }
+.brand { font-weight: bold; text-decoration: none; }
+
+.container { padding: 24px 32px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end; }
+.card { background: var(--tint); border-radius: 8px; padding: 24px; margin: 16px 0; }
+.share { font-size: 18px; word-break: break-all; }
+
+label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+input, select, textarea {
+  font: inherit;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+button, .button {
+  font: inherit;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+}
+button.link { background: none; color: var(--blue); padding: 0; }
+button.secondary { background: var(--line); color: var(--text); }
+
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); }
+tr.done td { color: var(--muted); }
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+  white-space: nowrap;
+}
+.pill.will_pass { background: var(--will-pass); }
+.pill.at_risk { background: var(--at-risk); }
+.pill.wont_make { background: var(--wont-make); }
+.pill.checking { background: var(--blue); }
+.pill.finished { background: var(--line); color: var(--text); }
+.pill.role-student { background: var(--line); color: var(--text); }
+.pill.role-teacher { background: var(--blue); }
+.pill.role-admin { background: var(--text); }
+
+@media (max-width: 480px) {
+  .topbar { padding: 12px; }
+  .container { padding: 12px; }
+  table { font-size: 14px; }
+  th, td { padding: 6px 4px; }
+  .pill { font-size: 12px; padding: 2px 6px; white-space: normal; text-align: center; }
+}
