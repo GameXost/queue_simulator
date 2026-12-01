@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Админка{% endblock %}
+{% block content %}
+<h1>Пользователи</h1>
+<p class="muted">Все регистрируются сами как студенты. Здесь выдаётся и снимается доступ преподавателя.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<table class="list">
+  <thead><tr><th>ФИО</th><th>Почта</th><th>Группа</th><th>Роль</th><th>Зарегистрирован</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.full_name }}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.group_name or '' }}</td>
+      <td><span class="pill role-{{ u.role.value }}">{{ ROLE_LABELS[u.role.value] }}</span></td>
+      <td>{{ u.created_at|day }}</td>
+      <td>
+        {% if u.role.value == 'student' %}
+        <form method="post" action="{{ url_for('admin_teacher_access', user_id=u.id) }}">
+          <input type="hidden" name="allowed" value="true"><button>Выдать доступ преподавателя</button>
+        </form>
+        {% elif u.role.value == 'teacher' %}
+        <form method="post" action="{{ url_for('admin_teacher_access', user_id=u.id) }}">
+          <input type="hidden" name="allowed" value="false"><button class="secondary">Снять доступ</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

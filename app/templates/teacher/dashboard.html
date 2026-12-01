@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Мои сдачи{% endblock %}
+{% block content %}
+<div class="row">
+  <h1>Мои сдачи</h1>
+  <a class="button" href="{{ url_for('session_new') }}">Новая сдача</a>
+</div>
+{% if sessions %}
+<table class="list">
+  <thead><tr><th>Сдача</th><th>Дата</th><th>Время</th><th>Ссылка</th></tr></thead>
+  <tbody>
+  {% for s in sessions %}
+    <tr>
+      <td><a href="{{ url_for('session_manage', session_id=s.id) }}">{{ s.title }}</a></td>
+      <td>{{ s.starts_at|day }}</td>
+      <td>{{ s.starts_at|hhmm }}–{{ s.ends_at|hhmm }}</td>
+      <td><code>/s/{{ s.code }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Сдач пока нет.</p>
+{% endif %}
+{% endblock %}
