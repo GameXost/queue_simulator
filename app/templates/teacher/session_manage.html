@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }}{% endblock %}
+{% block content %}
+<h1>{{ session.title }}</h1>
+<p class="muted">{{ session.starts_at|day }}, {{ session.starts_at|hhmm }}–{{ session.ends_at|hhmm }} · {{ session.minutes_per_student }} мин на студента</p>
+<section class="card">
+  <p>Ссылка для студентов:</p>
+  <p class="share"><a href="{{ link }}">{{ link }}</a></p>
+</section>
+{% include "partials/queue_table.html" %}
+{% endblock %}

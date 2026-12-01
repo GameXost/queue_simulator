@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Новая сдача{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Новая сдача</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" class="stack">
+    <label>Название <input name="title" value="{{ form.title or '' }}" placeholder="ООП, группа М8О-314БВ-24" required></label>
+    <div class="grid">
+      <label>Дата <input type="date" name="day" value="{{ form.day }}" required></label>
+      <label>Пара
+        <select name="pair">
+          {% for number, (start, end) in pairs.items() %}
+          <option value="{{ number }}" {{ 'selected' if number == form.pair }}>{{ number }} · {{ start.strftime('%H:%M') }}–{{ end.strftime('%H:%M') }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Минут на студента <input type="number" name="minutes_per_student" value="{{ form.minutes_per_student }}" min="1" max="90" required></label>
+    </div>
+    <button>Создать</button>
+  </form>
+</section>
+{% endblock %}
