@@ -1,0 +1,69 @@
+{% if rows %}
+{% set state = namespace(checking=false) %}
+{% if can_manage %}
+  {% for entry, slot in rows if entry.status.value == 'checking' %}
+    {% set state.checking = true %}
+  {% endfor %}
+{% endif %}
+<div class="queue-table-wrap">
+  <table aria-label="Очередь на сдачу">
+    <thead>
+      <tr>
+        <th scope="col">Место</th>
+        <th scope="col">Студент</th>
+        <th scope="col">Работа</th>
+        <th scope="col">Время</th>
+        <th scope="col">Статус</th>
+        <th scope="col">Прогноз</th>
+        {% if can_manage %}<th scope="col">Действия</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry, slot in rows %}
+      {% set status = entry.status.value %}
+      <tr data-entry-id="{{ entry.id }}" data-entry-status="{{ status }}"{% if not slot %} class="done"{% endif %}>
+        <td>{{ slot.position if slot else '—' }}</td>
+        <td>
+          {{ entry.user.full_name }}
+          {% if entry.user.group_name %}<br><small class="muted">{{ entry.user.group_name }}</small>{% endif %}
+        </td>
+        <td>{{ entry.work_title }}</td>
+        <td>
+          {% if slot %}{{ slot.expected_start|hhmm }}–{{ slot.expected_end|hhmm }}
+          {% elif entry.finished_at %}{{ entry.finished_at|hhmm }}
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if status == 'checking' %}<span class="pill checking">{{ STATUS_LABELS[status] }}</span>
+          {% elif not slot %}<span class="pill finished">{{ STATUS_LABELS[status] }}</span>
+          {% else %}{{ STATUS_LABELS[status] }}{% endif %}
+        </td>
+        <td>
+          {% if slot %}<span class="pill {{ slot.forecast.name }}">{{ slot.forecast.value }}</span>
+          {% else %}—{% endif %}
+        </td>
+        {% if can_manage %}
+        <td>
+          {% if status == 'waiting' and not state.checking %}
+          <form method="post" action="{{ url_for('session_entry_action', session_id=session.id, entry_id=entry.id, action='start') }}">
+            <button>Начать проверку</button>
+          </form>
+          {% elif status == 'checking' %}
+          <div class="queue-actions">
+            {% for action, label in (('pass', 'Сдал'), ('fail', 'Не сдал'), ('postpone', 'Перенос')) %}
+            <form method="post" action="{{ url_for('session_entry_action', session_id=session.id, entry_id=entry.id, action=action) }}">
+              <button{% if action != 'pass' %} class="secondary"{% endif %}>{{ label }}</button>
+            </form>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">В очереди пока никого нет.</p>
+{% endif %}

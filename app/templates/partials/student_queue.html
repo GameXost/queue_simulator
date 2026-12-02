@@ -1,0 +1,25 @@
+{% if not session.is_open %}
+<p class="muted">Запись на сдачу закрыта.</p>
+{% endif %}
+{% if active_entry %}
+<section class="card" aria-label="Ваша запись">
+  <p>Ваша работа: <strong>{{ active_entry.work_title }}</strong></p>
+  {% if active_entry.status.value == 'waiting' %}
+  <form method="post" action="{{ url_for('student_queue_leave', code=session.code) }}">
+    <button class="secondary">Выйти из очереди</button>
+  </form>
+  {% else %}
+  <p class="muted">Преподаватель проверяет вашу работу.</p>
+  {% endif %}
+</section>
+{% elif is_student and session.is_open %}
+<form class="card row" method="post" action="{{ url_for('student_queue_join', code=session.code) }}">
+  <label>Какую работу сдаёте?
+    <input name="work_title" value="{{ work_title or '' }}" maxlength="{{ max_work_title_length }}" required>
+  </label>
+  <button>Записаться</button>
+</form>
+{% elif not user and session.is_open %}
+<p><a href="{{ url_for('login').include_query_params(queue_code=session.code) }}">Войдите</a>, чтобы записаться на сдачу.</p>
+{% endif %}
+{% include "partials/queue_table.html" %}
