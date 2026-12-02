@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }}{% endblock %}
+{% block content %}
+<h1>{{ session.title }}</h1>
+<p class="muted">{{ session.starts_at|day }}, {{ session.starts_at|hhmm }}–{{ session.ends_at|hhmm }} · {{ session.minutes_per_student }} мин на студента</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div data-queue-live data-fragment-url="{{ url_for('student_queue_table', code=session.code) }}" data-websocket-url="{{ url_for('queue_ws', code=session.code) }}">
+  {% include "partials/student_queue.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='js/live.js') }}" defer></script>
+{% endblock %}
