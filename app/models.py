@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, Integer, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -60,6 +60,15 @@ class QueueSession(Base):
 
 class QueueEntry(Base):
     __tablename__ = "queue_entries"
+    __table_args__ = (
+        Index(
+            "uq_queue_entries_active_student",
+            "session_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status IN ('waiting', 'checking')"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("queue_sessions.id", ondelete="CASCADE"), index=True)

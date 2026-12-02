@@ -1,29 +1,133 @@
-"""Очередь: запись, выход, отметки преподавателя, таблица с прогнозом.
-Каждая функция, меняющая очередь, после commit вызывает realtime.notify_changed(code)."""
-from datetime import datetime
+"""Очередь: запись, выход, отметки преподавателя, таблица с прогнозом."""
+import logging
+from datetime import UTC, datetime
 
+from anyio import from_thread
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import EntryStatus, QueueEntry, QueueSession, User
-from app.services.forecast import Slot, build_forecast
+from app.realtime import hub
+from app.services.forecast import FINISHED, Slot, build_forecast
+from app.services.sessions import lock_session
+
+logger = logging.getLogger(__name__)
+
+ACTIVE = (EntryStatus.waiting, EntryStatus.checking)
+MAX_WORK_TITLE_LENGTH = 100
+
+
+def get_active_entry(db: Session, session: QueueSession, user: User) -> QueueEntry | None:
+    query = (
+        select(QueueEntry)
+        .where(QueueEntry.session_id == session.id, QueueEntry.user_id == user.id, QueueEntry.status.in_(ACTIVE))
+        .execution_options(populate_existing=True)
+    )
+    return db.scalar(query)
+
+
+def get_entry(db: Session, session: QueueSession, entry_id: int) -> QueueEntry | None:
+    query = (
+        select(QueueEntry)
+        .where(QueueEntry.session_id == session.id, QueueEntry.id == entry_id)
+        .execution_options(populate_existing=True)
+    )
+    return db.scalar(query)
+
+
+def _lock_entry(db: Session, entry: QueueEntry) -> tuple[QueueSession, QueueEntry]:
+    session = lock_session(db, entry.session_id)
+    locked = get_entry(db, session, entry.id)
+    if locked is None:
+        raise ValueError("Запись не найдена")
+    return session, locked
+
+
+def _save_change(db: Session, code: str) -> None:
+    db.commit()
+    if hub.rooms.get(code):
+        try:
+            from_thread.run(hub.notify_changed, code)
+        except Exception:
+            logger.exception("Не удалось обновить очередь %s у подписчиков", code)
 
 
 def join(db: Session, session: QueueSession, user: User, work_title: str) -> QueueEntry:
-    raise NotImplementedError
+    work_title = work_title.strip()
+    if not work_title:
+        raise ValueError("Укажите название работы")
+    if len(work_title) > MAX_WORK_TITLE_LENGTH:
+        raise ValueError(f"Название работы должно быть не длиннее {MAX_WORK_TITLE_LENGTH} символов")
+
+    session = lock_session(db, session.id)
+    if not session.is_open:
+        raise ValueError("Запись на сдачу закрыта")
+    existing = get_active_entry(db, session, user)
+    if existing is not None:
+        db.commit()
+        return existing
+
+    entry = QueueEntry(
+        session_id=session.id,
+        user_id=user.id,
+        work_title=work_title,
+        status=EntryStatus.waiting,
+        joined_at=datetime.now(UTC),
+    )
+    db.add(entry)
+    _save_change(db, session.code)
+    return entry
 
 
 def leave(db: Session, session: QueueSession, user: User) -> None:
-    raise NotImplementedError
+    session = lock_session(db, session.id)
+    entry = get_active_entry(db, session, user)
+    if entry is None:
+        db.commit()
+        return
+    if entry.status == EntryStatus.checking:
+        raise ValueError("Нельзя выйти из очереди во время проверки")
+
+    entry.status = EntryStatus.cancelled
+    entry.finished_at = datetime.now(UTC)
+    _save_change(db, session.code)
 
 
 def start_check(db: Session, entry: QueueEntry) -> None:
-    raise NotImplementedError
+    session, entry = _lock_entry(db, entry)
+    if entry.status == EntryStatus.checking:
+        db.commit()
+        return
+    if entry.status != EntryStatus.waiting:
+        raise ValueError("Начать проверку можно только для записи в очереди")
+    checking_id = db.scalar(
+        select(QueueEntry.id)
+        .where(QueueEntry.session_id == session.id, QueueEntry.status == EntryStatus.checking)
+        .limit(1)
+    )
+    if checking_id is not None:
+        raise ValueError("Сначала завершите текущую проверку")
+
+    entry.status = EntryStatus.checking
+    entry.started_at = datetime.now(UTC)
+    _save_change(db, session.code)
 
 
 def finish(db: Session, entry: QueueEntry, status: EntryStatus) -> None:
     """status: passed / failed / postponed."""
-    raise NotImplementedError
+    if status not in FINISHED:
+        raise ValueError("Недопустимый результат проверки")
+
+    session, entry = _lock_entry(db, entry)
+    if entry.status == status:
+        db.commit()
+        return
+    if entry.status != EntryStatus.checking:
+        raise ValueError("Для отметки результата начните проверку")
+
+    entry.status = status
+    entry.finished_at = datetime.now(UTC)
+    _save_change(db, session.code)
 
 
 def table(db: Session, session: QueueSession, now: datetime) -> list[tuple[QueueEntry, Slot | None]]:

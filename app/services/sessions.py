@@ -76,5 +76,15 @@ def list_for_teacher(db: Session, teacher: User) -> list[QueueSession]:
     return list(db.scalars(query))
 
 
+def lock_session(db: Session, session_id: int) -> QueueSession:
+    """Сериализовать изменения очереди и закрытие сдачи."""
+    session = db.get(QueueSession, session_id, populate_existing=True, with_for_update=True)
+    if session is None:
+        raise ValueError("Сдача не найдена")
+    return session
+
+
 def close_session(db: Session, session: QueueSession) -> None:
-    raise NotImplementedError
+    locked = lock_session(db, session.id)
+    locked.is_open = False
+    db.commit()
