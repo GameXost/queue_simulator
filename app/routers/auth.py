@@ -7,14 +7,28 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.render import templates
 from app.security import authenticate
-from app.services import users
+from app.services import sessions, users
 
 router = APIRouter(tags=["auth"])
 
 
+def _queue_code(queue_code: str | None = None) -> str | None:
+    if queue_code and len(queue_code) == sessions.CODE_LENGTH and set(queue_code) <= set(sessions.CODE_ALPHABET):
+        return queue_code
+    return None
+
+
+def _sign_in(request: Request, user_id: int, queue_code: str | None) -> RedirectResponse:
+    request.session["user_id"] = user_id
+    target = request.url_for("dashboard")
+    if queue_code:
+        target = request.url_for("student_queue", code=queue_code)
+    return RedirectResponse(target, status_code=303)
+
+
 @router.get("/login", name="login")
-def login_page(request: Request):
-    return templates.TemplateResponse(request, "login.html")
+def login_page(request: Request, queue_code: str | None = Depends(_queue_code)):
+    return templates.TemplateResponse(request, "login.html", {"queue_code": queue_code})
 
 
 @router.post("/login")
@@ -23,18 +37,18 @@ def login(
     email: Annotated[str, Form()],
     password: Annotated[str, Form()],
     db: Session = Depends(get_db),
+    queue_code: str | None = Depends(_queue_code),
 ):
     user = authenticate(db, email, password)
     if user is None:
-        context = {"error": "Неверная почта или пароль", "email": email}
+        context = {"error": "Неверная почта или пароль", "email": email, "queue_code": queue_code}
         return templates.TemplateResponse(request, "login.html", context, status_code=401)
-    request.session["user_id"] = user.id
-    return RedirectResponse(request.url_for("dashboard"), status_code=303)
+    return _sign_in(request, user.id, queue_code)
 
 
 @router.get("/register", name="register")
-def register_page(request: Request):
-    return templates.TemplateResponse(request, "register.html", {"form": {}})
+def register_page(request: Request, queue_code: str | None = Depends(_queue_code)):
+    return templates.TemplateResponse(request, "register.html", {"form": {}, "queue_code": queue_code})
 
 
 @router.post("/register")
@@ -46,16 +60,20 @@ def register(
     password_repeat: Annotated[str, Form()],
     group_name: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
+    queue_code: str | None = Depends(_queue_code),
 ):
     try:
         if password != password_repeat:
             raise ValueError("Пароли не совпадают")
         user = users.register(db, full_name, email, password, group_name)
     except ValueError as error:
-        context = {"error": str(error), "form": {"full_name": full_name, "email": email, "group_name": group_name}}
+        context = {
+            "error": str(error),
+            "form": {"full_name": full_name, "email": email, "group_name": group_name},
+            "queue_code": queue_code,
+        }
         return templates.TemplateResponse(request, "register.html", context, status_code=400)
-    request.session["user_id"] = user.id
-    return RedirectResponse(request.url_for("dashboard"), status_code=303)
+    return _sign_in(request, user.id, queue_code)
 
 
 @router.post("/logout", name="logout")
