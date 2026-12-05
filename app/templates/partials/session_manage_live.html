@@ -1,0 +1,9 @@
+<div class="row">
+  <strong>{{ 'Запись открыта' if session.is_open else 'Запись закрыта' }}</strong>
+  {% if session.is_open %}
+  <form method="post" action="{{ url_for('session_close', session_id=session.id) }}">
+    <button type="submit" class="secondary">Закрыть запись</button>
+  </form>
+  {% endif %}
+</div>
+{% include "partials/queue_table.html" %}
