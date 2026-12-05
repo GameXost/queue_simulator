@@ -1,10 +1,12 @@
 import os
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
+from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.db import Base, get_db
 from app.main import app
@@ -23,17 +25,27 @@ def engine():
         with admin.connect() as conn:
             exists = conn.scalar(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": TEST_DATABASE_URL.database})
             if not exists:
-                conn.execute(text(f'CREATE DATABASE "{TEST_DATABASE_URL.database}"'))
+                database_name = admin.dialect.identifier_preparer.quote_identifier(TEST_DATABASE_URL.database)
+                conn.exec_driver_sql(f"CREATE DATABASE {database_name}")
     except OperationalError:
         pytest.skip("PostgreSQL недоступен — docker compose up -d db")
     finally:
         admin.dispose()
-    engine = create_engine(TEST_DATABASE_URL)
-    with engine.begin() as conn:
-        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
-    Base.metadata.create_all(engine)
-    yield engine
-    engine.dispose()
+    schema = f"pytest_{uuid4().hex}"
+    control = create_engine(TEST_DATABASE_URL)
+    try:
+        with control.begin() as conn:
+            conn.execute(CreateSchema(schema))
+        engine = create_engine(TEST_DATABASE_URL, connect_args={"options": f"-c search_path={schema}"})
+        try:
+            Base.metadata.create_all(engine)
+            yield engine
+        finally:
+            engine.dispose()
+            with control.begin() as conn:
+                conn.execute(DropSchema(schema, cascade=True))
+    finally:
+        control.dispose()
 
 
 @pytest.fixture

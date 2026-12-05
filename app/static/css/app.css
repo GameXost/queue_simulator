@@ -62,6 +62,10 @@ button, .button {
 button.link { background: none; color: var(--blue); padding: 0; }
 button.secondary { background: var(--line); color: var(--text); }
 
+.queue-table-wrap { overflow-x: auto; }
+.queue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.queue-actions form { margin: 0; }
+.queue-actions button { white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; margin-top: 16px; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: 13px; color: var(--muted); }
@@ -86,7 +90,8 @@ tr.done td { color: var(--muted); }
 .pill.role-admin { background: var(--text); }
 
 @media (max-width: 480px) {
-  .topbar { padding: 12px; }
+  .topbar { padding: 12px; flex-wrap: wrap; }
+  .topbar nav { flex-wrap: wrap; }
   .container { padding: 12px; }
   table { font-size: 14px; }
   th, td { padding: 6px 4px; }
