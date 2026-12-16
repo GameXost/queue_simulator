@@ -5,7 +5,7 @@
   <h1>Новая сдача</h1>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <form method="post" class="stack">
-    <label>Название <input name="title" value="{{ form.title or '' }}" placeholder="ООП, группа М8О-314БВ-24" required></label>
+    <label>Название <input name="title" maxlength="{{ max_title_length }}" value="{{ form.title or '' }}" placeholder="ООП, группа М8О-314БВ-24" required></label>
     <div class="grid">
       <label>Дата <input type="date" name="day" value="{{ form.day }}" required></label>
       <label>Пара

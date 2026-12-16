@@ -17,6 +17,6 @@
     </div>
     <button>Зарегистрироваться</button>
   </form>
-  <p class="muted">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></p>
+  <p class="muted">Уже есть аккаунт? <a href="{{ url_for('login').include_query_params(queue_code=queue_code) if queue_code else url_for('login') }}">Войти</a></p>
 </section>
 {% endblock %}

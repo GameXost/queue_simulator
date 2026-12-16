@@ -7,5 +7,13 @@
   <p>Ссылка для студентов:</p>
   <p class="share"><a href="{{ link }}">{{ link }}</a></p>
 </section>
-{% include "partials/queue_table.html" %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div data-queue-live
+     data-fragment-url="{{ url_for('session_manage_fragment', session_id=session.id) }}"
+     data-websocket-url="{{ url_for('queue_ws', code=session.code) }}">
+  {% include "partials/session_manage_live.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='js/live.js') }}" defer></script>
 {% endblock %}
